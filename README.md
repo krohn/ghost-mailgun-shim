@@ -54,3 +54,7 @@ Zum Zurückstellen setzen Sie den Wert auf `https://api.eu.mailgun.net/v3` oder 
 |----------|----------|-----------|
 | `SMTP_HOST` | `mailpit` | SMTP-Server |
 | `SMTP_PORT` | `1025` | SMTP-Port, ohne Verschlüsselung und ohne Anmeldung |
+
+## Lizenz
+
+MIT, siehe `LICENSE`.
