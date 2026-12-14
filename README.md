@@ -37,7 +37,7 @@ Python standard library only. No dependencies. No build step.
 
 1. In Ghost, open "Settings" → "Email newsletters". Enter any Mailgun domain and any key. Ghost only sends if both are set.
 2. Set the setting `mailgun_base_url` to `http://ghost-mailgun-shim:8080/v3`. The admin interface only offers the Mailgun regions. Change the value in the database instead:
-   `UPDATE settings SET value='http://ghost-mailgun-shim:8080/v3' WHERE \`key\`='mailgun_base_url';`
+   `UPDATE settings SET value='http://ghost-mailgun-shim:8080/v3' WHERE 'key'='mailgun_base_url';`
 3. Restart Ghost.
 
 To switch back, set the value to `https://api.eu.mailgun.net/v3` or `https://api.mailgun.net/v3` and restart Ghost.
