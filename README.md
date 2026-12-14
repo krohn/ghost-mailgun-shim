@@ -21,7 +21,7 @@ Nur Python-Standardbibliothek. Keine Abhängigkeiten. Kein Build.
 
 - Docker mit Compose.
 - Ein SMTP-Server, den der Dienst erreicht (Standard: `mailpit:1025`).
-- Ghost 5 oder neuer.
+- Ghost 6 (getestet mit 6.83).
 
 ## Installation
 
