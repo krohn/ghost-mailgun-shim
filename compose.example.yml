@@ -9,12 +9,12 @@ services:
       - no-new-privileges:true
     command: python -u /app/shim.py
     environment:
-      - SMTP_HOST=mailpit   # SMTP-Server, an den die Mails gehen
+      - SMTP_HOST=mailpit   # SMTP server that receives the mails
       - SMTP_PORT=1025
     volumes:
       - ./shim.py:/app/shim.py:ro
     networks:
-      - mail   # Netz, in dem auch Ghost und der SMTP-Server laufen
+      - mail   # network shared with Ghost and the SMTP server
 
 networks:
   mail:

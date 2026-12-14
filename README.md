@@ -1,60 +1,60 @@
 # ghost-mailgun-shim
 
-Ersatz für die Mailgun-API für Ghost-Newsletter. Der Dienst nimmt Ghosts Mailgun-Aufrufe an. Er sendet jede Mail einzeln per SMTP an einen Mail-Server, zum Beispiel Mailpit.
+Mailgun API stand-in for Ghost newsletters. The service accepts Ghost's Mailgun calls and sends each mail individually over SMTP to a mail server, for example Mailpit.
 
-Nur Python-Standardbibliothek. Keine Abhängigkeiten. Kein Build.
+Python standard library only. No dependencies. No build step.
 
-## Was der Dienst kann
+## What it does
 
-- Nimmt `POST /v3/<domain>/messages` an.
-- Ersetzt `%recipient.<name>%` pro Empfänger (Name, Abmeldelink).
-- Setzt die Kopfzeilen `List-Unsubscribe`, `Message-Id`, `Sender`, `Reply-To`.
-- Antwortet auf Anfragen nach Zustellstatistiken mit einer leeren Liste.
+- Accepts `POST /v3/<domain>/messages`.
+- Replaces `%recipient.<name>%` per recipient (name, unsubscribe link).
+- Sets the headers `List-Unsubscribe`, `Message-Id`, `Sender` and `Reply-To`.
+- Answers delivery statistics requests with an empty list.
 
-## Was der Dienst nicht kann
+## What it does not do
 
-- Keine Öffnungs- und Klickzahlen in Ghost.
-- Keine Anmeldung. Veröffentlichen Sie den Port nie ins Internet.
-- Keine Zustellgarantie. Die liefert der SMTP-Server dahinter.
+- No open or click statistics in Ghost.
+- No authentication. Never expose the port to the internet.
+- No delivery guarantee. The SMTP server behind it handles delivery.
 
-## Voraussetzungen
+## Requirements
 
-- Docker mit Compose.
-- Ein SMTP-Server, den der Dienst erreicht (Standard: `mailpit:1025`).
-- Ghost 6 (getestet mit 6.83).
+- Docker with Compose.
+- An SMTP server the service can reach (default: `mailpit:1025`).
+- Ghost 6 (tested with 6.83).
 
 ## Installation
 
-1. Kopieren Sie `shim.py` und `compose.example.yml` auf den Server.
-2. Benennen Sie `compose.example.yml` in `compose.yml` um.
-3. Passen Sie `SMTP_HOST`, `SMTP_PORT` und das Netz `mail` an.
-4. Wenn Ghost in einer anderen Compose-Datei läuft, tragen Sie beide Dienste in dasselbe Docker-Netz ein.
-5. Starten Sie den Dienst mit `docker compose up -d`.
-6. Prüfen Sie den Dienst: `docker compose exec <ghost-dienst> wget -qO- http://ghost-mailgun-shim:8080/health`. Erwartete Antwort: `{"ok": true}`.
+1. Copy `shim.py` and `compose.example.yml` to the server.
+2. Rename `compose.example.yml` to `compose.yml`.
+3. Adjust `SMTP_HOST`, `SMTP_PORT` and the `mail` network.
+4. If Ghost runs in a different Compose file, put both services in the same Docker network.
+5. Start the service with `docker compose up -d`.
+6. Check the service: `docker compose exec <ghost-service> wget -qO- http://ghost-mailgun-shim:8080/health`. Expected answer: `{"ok": true}`.
 
-## Ghost umstellen
+## Switch Ghost over
 
-1. Tragen Sie in Ghost unter „Settings“ → „Email newsletters“ eine beliebige Mailgun-Domain und einen beliebigen Schlüssel ein. Ghost sendet nur, wenn beides gesetzt ist.
-2. Setzen Sie die Einstellung `mailgun_base_url` auf `http://ghost-mailgun-shim:8080/v3`. Die Oberfläche bietet nur Mailgun-Regionen an. Ändern Sie den Wert deshalb in der Datenbank:
+1. In Ghost, open "Settings" → "Email newsletters". Enter any Mailgun domain and any key. Ghost only sends if both are set.
+2. Set the setting `mailgun_base_url` to `http://ghost-mailgun-shim:8080/v3`. The admin interface only offers the Mailgun regions. Change the value in the database instead:
    `UPDATE settings SET value='http://ghost-mailgun-shim:8080/v3' WHERE \`key\`='mailgun_base_url';`
-3. Starten Sie Ghost neu.
+3. Restart Ghost.
 
-Zum Zurückstellen setzen Sie den Wert auf `https://api.eu.mailgun.net/v3` oder `https://api.mailgun.net/v3` und starten Ghost neu.
+To switch back, set the value to `https://api.eu.mailgun.net/v3` or `https://api.mailgun.net/v3` and restart Ghost.
 
 ## Test
 
-1. Prüfen Sie zuerst den Empfängerkreis. Ein echter Versand geht an alle gewählten Mitglieder.
-2. Veröffentlichen Sie einen Test-Artikel mit Newsletter. Begrenzen Sie die Empfänger auf Ihre Adresse.
-3. Prüfen Sie im Log des Dienstes die Zeile `1 Mail(s) an <smtp-host> uebergeben`.
-4. Prüfen Sie im SMTP-Server, ob die Mail angekommen ist.
+1. Check the recipient list first. A real send goes to every selected member.
+2. Publish a test post with a newsletter. Limit the recipients to your own address.
+3. Check the service log for the line `1 mail(s) handed to <smtp-host>`.
+4. Check in the SMTP server that the mail arrived.
 
-## Einstellungen
+## Settings
 
-| Variable | Standard | Bedeutung |
-|----------|----------|-----------|
-| `SMTP_HOST` | `mailpit` | SMTP-Server |
-| `SMTP_PORT` | `1025` | SMTP-Port, ohne Verschlüsselung und ohne Anmeldung |
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `SMTP_HOST` | `mailpit` | SMTP server |
+| `SMTP_PORT` | `1025` | SMTP port, without encryption and without authentication |
 
-## Lizenz
+## License
 
-MIT, siehe `LICENSE`.
+MIT, see `LICENSE`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Minimaler Mailgun-API-Ersatz: nimmt POST /v3/<domain>/messages von Ghost an
-und liefert jede Mail einzeln per SMTP an Mailpit aus. Nur Standardbibliothek."""
+"""Minimal Mailgun API stand-in: accepts POST /v3/<domain>/messages from Ghost
+and delivers each mail individually over SMTP. Standard library only."""
 import json, os, re, smtplib, sys, uuid
 from email import message_from_bytes, policy
 from email.message import EmailMessage
@@ -53,7 +53,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, {"ok": True})
-        # Events/Statistiken: es gibt keine, Ghost zeigt dann keine Oeffnungen/Klicks.
+        # Events: none are kept, so Ghost shows no opens or clicks.
         self.reply(200, {"items": [], "paging": {k: "http://mailgun-shim:8080" + self.path for k in ("first", "last", "next", "previous")}})
 
     def do_POST(self):
@@ -67,10 +67,10 @@ class H(BaseHTTPRequestHandler):
             with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as s:
                 for r in recipients:
                     s.send_message(build(form, r, variables.get(r, {})))
-            print(f"{len(recipients)} Mail(s) an {SMTP_HOST} uebergeben: {recipients}", flush=True)
+            print(f"{len(recipients)} mail(s) handed to {SMTP_HOST}: {recipients}", flush=True)
             self.reply(200, {"id": f"<{uuid.uuid4()}@mailgun-shim>", "message": "Queued. Thank you."})
         except Exception as e:
-            print("FEHLER:", repr(e), file=sys.stderr, flush=True)
+            print("ERROR:", repr(e), file=sys.stderr, flush=True)
             self.reply(500, {"message": str(e)})
 
     def log_message(self, *a):
