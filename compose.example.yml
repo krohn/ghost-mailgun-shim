@@ -2,6 +2,7 @@ services:
   ghost-mailgun-shim:
     image: python:3-alpine
     restart: unless-stopped
+    user: "10009:10009"   # any non-root uid
     read_only: true
     cap_drop:
       - ALL
@@ -9,12 +10,21 @@ services:
       - no-new-privileges:true
     command: python -u /app/shim.py
     environment:
-      - SMTP_HOST=mailpit   # SMTP server that receives the mails
-      - SMTP_PORT=1025
+      - SMTP_HOST=smtp.example.com    # required
+      - SMTP_PORT=587
+      - SMTP_SECURITY=starttls        # none | starttls | ssl
+      - SMTP_USER=newsletter@example.com
+      - SMTP_PASSWORD_FILE=/run/secrets/smtp_password
+    secrets:
+      - smtp_password
     volumes:
       - ./shim.py:/app/shim.py:ro
     networks:
-      - mail   # network shared with Ghost and the SMTP server
+      - mail   # network shared with Ghost
+
+secrets:
+  smtp_password:
+    file: ./smtp_password.txt   # keep out of git
 
 networks:
   mail:

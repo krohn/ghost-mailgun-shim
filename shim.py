@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
 """Minimal Mailgun API stand-in: accepts POST /v3/<domain>/messages from Ghost
 and delivers each mail individually over SMTP. Standard library only."""
-import json, os, re, smtplib, sys, uuid
+import json, os, re, smtplib, ssl, sys, uuid
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SMTP_HOST = os.environ.get("SMTP_HOST", "mailpit")
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))
+
+
+def setting(name, default=None):
+    """Read NAME, or the contents of the file named in NAME_FILE (Docker secrets)."""
+    path = os.environ.get(name + "_FILE")
+    if path:
+        with open(path) as f:
+            return f.read().strip()
+    return os.environ.get(name, default)
+
+
+SMTP_HOST = setting("SMTP_HOST")
+SMTP_PORT = int(setting("SMTP_PORT", "25"))
+SMTP_SECURITY = setting("SMTP_SECURITY", "none").lower()  # none | starttls | ssl
+SMTP_USER = setting("SMTP_USER")
+SMTP_PASSWORD = setting("SMTP_PASSWORD")
+if not SMTP_HOST or SMTP_SECURITY not in ("none", "starttls", "ssl"):
+    sys.exit("Set SMTP_HOST (and optionally SMTP_SECURITY=none|starttls|ssl). See README.")
 VAR = re.compile(r"%recipient\.([A-Za-z0-9_]+)%")
 
 
@@ -41,7 +57,22 @@ def build(form, rcpt, variables):
     return m
 
 
+def smtp_connect():
+    if SMTP_SECURITY == "ssl":
+        s = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30, context=ssl.create_default_context())
+    else:
+        s = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30)
+        if SMTP_SECURITY == "starttls":
+            s.starttls(context=ssl.create_default_context())
+    if SMTP_USER:
+        s.login(SMTP_USER, SMTP_PASSWORD or "")
+    return s
+
+
 class H(BaseHTTPRequestHandler):
+    def own_host(self):
+        return (self.headers.get("Host") or "ghost-mailgun-shim:8080")
+
     def reply(self, code, obj):
         data = json.dumps(obj).encode()
         self.send_response(code)
@@ -54,7 +85,7 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/health":
             return self.reply(200, {"ok": True})
         # Events: none are kept, so Ghost shows no opens or clicks.
-        self.reply(200, {"items": [], "paging": {k: "http://mailgun-shim:8080" + self.path for k in ("first", "last", "next", "previous")}})
+        self.reply(200, {"items": [], "paging": {k: "http://" + self.own_host() + self.path for k in ("first", "last", "next", "previous")}})
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
@@ -64,11 +95,11 @@ class H(BaseHTTPRequestHandler):
             form = parse_form(self.headers["Content-Type"], body)
             variables = json.loads((form.get("recipient-variables") or ["{}"])[0])
             recipients = form.get("to", [])
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as s:
+            with smtp_connect() as s:
                 for r in recipients:
                     s.send_message(build(form, r, variables.get(r, {})))
             print(f"{len(recipients)} mail(s) handed to {SMTP_HOST}: {recipients}", flush=True)
-            self.reply(200, {"id": f"<{uuid.uuid4()}@mailgun-shim>", "message": "Queued. Thank you."})
+            self.reply(200, {"id": f"<{uuid.uuid4()}@{self.own_host().split(':')[0]}>", "message": "Queued. Thank you."})
         except Exception as e:
             print("ERROR:", repr(e), file=sys.stderr, flush=True)
             self.reply(500, {"message": str(e)})

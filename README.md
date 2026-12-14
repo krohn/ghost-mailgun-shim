@@ -1,6 +1,6 @@
 # ghost-mailgun-shim
 
-Mailgun API stand-in for Ghost newsletters. The service accepts Ghost's Mailgun calls and sends each mail individually over SMTP to a mail server, for example Mailpit.
+Mailgun API stand-in for Ghost newsletters. The service accepts Ghost's Mailgun calls and sends each mail individually over SMTP to a mail server of your choice.
 
 Python standard library only. No dependencies. No build step.
 
@@ -20,17 +20,18 @@ Python standard library only. No dependencies. No build step.
 ## Requirements
 
 - Docker with Compose.
-- An SMTP server the service can reach (default: `mailpit:1025`).
+- An SMTP server the service can reach (a relay, a mail provider, or a local catcher such as Mailpit).
 - Ghost 6 (tested with 6.83).
 
 ## Installation
 
 1. Copy `shim.py` and `compose.example.yml` to the server.
 2. Rename `compose.example.yml` to `compose.yml`.
-3. Adjust `SMTP_HOST`, `SMTP_PORT` and the `mail` network.
-4. If Ghost runs in a different Compose file, put both services in the same Docker network.
-5. Start the service with `docker compose up -d`.
-6. Check the service: `docker compose exec <ghost-service> wget -qO- http://ghost-mailgun-shim:8080/health`. Expected answer: `{"ok": true}`.
+3. Adjust the SMTP settings (see "Settings") and the `mail` network.
+4. If the SMTP server needs a password, put it in `smtp_password.txt`. Never commit this file.
+5. If Ghost runs in a different Compose file, put both services in the same Docker network.
+6. Start the service with `docker compose up -d`.
+7. Check the service: `docker compose exec <ghost-service> wget -qO- http://ghost-mailgun-shim:8080/health`. Expected answer: `{"ok": true}`.
 
 ## Switch Ghost over
 
@@ -52,8 +53,18 @@ To switch back, set the value to `https://api.eu.mailgun.net/v3` or `https://api
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `SMTP_HOST` | `mailpit` | SMTP server |
-| `SMTP_PORT` | `1025` | SMTP port, without encryption and without authentication |
+| `SMTP_HOST` | none, required | SMTP server |
+| `SMTP_PORT` | `25` | SMTP port |
+| `SMTP_SECURITY` | `none` | `none`, `starttls` or `ssl` |
+| `SMTP_USER` | none | Login name. If empty, the service sends without login. |
+| `SMTP_PASSWORD` | none | Password. Prefer `SMTP_PASSWORD_FILE`. |
+
+Every variable also accepts a `_FILE` form (for example `SMTP_PASSWORD_FILE=/run/secrets/smtp_password`). The service then reads the value from that file.
+
+Examples:
+
+- Local catcher without login: `SMTP_HOST=mailpit`, `SMTP_PORT=1025`.
+- Mail provider with login: `SMTP_HOST=smtp.example.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`, `SMTP_USER`, `SMTP_PASSWORD_FILE`.
 
 ## License
 
