@@ -1,4 +1,4 @@
-# mailgun-shim
+# ghost-mailgun-shim
 
 Ersatz für die Mailgun-API für Ghost-Newsletter. Der Dienst nimmt Ghosts Mailgun-Aufrufe an. Er sendet jede Mail einzeln per SMTP an einen Mail-Server, zum Beispiel Mailpit.
 
@@ -30,13 +30,13 @@ Nur Python-Standardbibliothek. Keine Abhängigkeiten. Kein Build.
 3. Passen Sie `SMTP_HOST`, `SMTP_PORT` und das Netz `mail` an.
 4. Wenn Ghost in einer anderen Compose-Datei läuft, tragen Sie beide Dienste in dasselbe Docker-Netz ein.
 5. Starten Sie den Dienst mit `docker compose up -d`.
-6. Prüfen Sie den Dienst: `docker compose exec <ghost-dienst> wget -qO- http://mailgun-shim:8080/health`. Erwartete Antwort: `{"ok": true}`.
+6. Prüfen Sie den Dienst: `docker compose exec <ghost-dienst> wget -qO- http://ghost-mailgun-shim:8080/health`. Erwartete Antwort: `{"ok": true}`.
 
 ## Ghost umstellen
 
 1. Tragen Sie in Ghost unter „Settings“ → „Email newsletters“ eine beliebige Mailgun-Domain und einen beliebigen Schlüssel ein. Ghost sendet nur, wenn beides gesetzt ist.
-2. Setzen Sie die Einstellung `mailgun_base_url` auf `http://mailgun-shim:8080/v3`. Die Oberfläche bietet nur Mailgun-Regionen an. Ändern Sie den Wert deshalb in der Datenbank:
-   `UPDATE settings SET value='http://mailgun-shim:8080/v3' WHERE \`key\`='mailgun_base_url';`
+2. Setzen Sie die Einstellung `mailgun_base_url` auf `http://ghost-mailgun-shim:8080/v3`. Die Oberfläche bietet nur Mailgun-Regionen an. Ändern Sie den Wert deshalb in der Datenbank:
+   `UPDATE settings SET value='http://ghost-mailgun-shim:8080/v3' WHERE \`key\`='mailgun_base_url';`
 3. Starten Sie Ghost neu.
 
 Zum Zurückstellen setzen Sie den Wert auf `https://api.eu.mailgun.net/v3` oder `https://api.mailgun.net/v3` und starten Ghost neu.

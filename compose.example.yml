@@ -1,5 +1,5 @@
 services:
-  mailgun-shim:
+  ghost-mailgun-shim:
     image: python:3-alpine
     restart: unless-stopped
     read_only: true
